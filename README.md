@@ -1,1 +1,66 @@
-hey
+# Stream presets
+
+Twelve radio stations of your own as keys on a Tessera screen, on any media player of Home Assistant that plays
+addresses. You type in the name and the address of each station; a tap plays it, and the one that plays is lit.
+
+![Stream presets on three screens](store.png)
+
+*Made with Tessera's plugin bench: the real firmware draws the tile, with example data. It is not a photo.*
+
+## Set up
+
+1. Add the plugin to a screen in Tessera. The screen builds once.
+2. In Layout, place the **Stream presets** tile from the library's Plugins group, once for each player.
+3. In the inspector, choose the tile's entity: the media player.
+4. Under **Stations 1-6** and **Stations 7-12**, enter a name and an address for each station. Leave the rest empty.
+
+## The address
+
+A field holds 64 characters, so one sign stands for the start of the address:
+
+| You type | It plays |
+|---|---|
+| `#stream.example.com/live.mp3` | `https://stream.example.com/live.mp3` |
+| `&stream.example.com/live.mp3` | `http://stream.example.com/live.mp3` |
+
+A whole address works too, and one without any start gets `https://`. All names and addresses of a tile together have
+room for 1280 bytes: twelve addresses of 50 characters leave about 30 characters for each name.
+
+Use the address of the stream itself, not of the station's website.
+
+## What is on the tile
+
+- Over the keys: the station that plays, what it plays and the volume.
+- The station keys, with their number in a tab in the corner. The key of the station that plays is lit.
+- Under them: power, quieter, play or pause, louder, and a key that switches between stations 1-6 and 7-12. Only the keys
+  the player can do are there: a player without power has no power key, one that cannot pause gets a stop key.
+- The key for 7-12 is there only when a station is entered under 7-12.
+- On a wide, high tile (a 10-inch screen) all twelve stations show at once.
+- A smaller tile drops the two lines on top first, then the row at the bottom. The smallest shows the station that
+  plays, and a tap on it plays or stops.
+
+## Colours
+
+The number tabs and the key that plays each have a colour, for all tiles of a screen: in the plugin's details on the
+screen's Plugins tab, under **Settings**.
+
+## Good to know
+
+- **WiiM:** Home Assistant's WiiM integration has no power on and off, so the tile has no power key there.
+- **Bose SoundTouch:** Home Assistant's own SoundTouch integration plays `http://` addresses only, so start them with `&`.
+- Play after a pause starts the station anew, as a stream that stood still for a while often does not go on.
+- Many players do not report the address they were given. Then the key last tapped on this screen stays lit until the
+  player reports something else.
+- A station that has not started after 15 seconds no longer shows as starting.
+- Not yet tried on a real screen: so far it was drawn on the bench for the Guition 4-inch and 10.1-inch screens.
+- It needs a Tessera with plugin API 0.31 or newer.
+
+## Credits
+
+Written by [andyrichter](https://github.com/andyrichter) together with Claude, an AI assistant by Anthropic, which wrote
+most of the code. The plugin says so in its manifest (`attributes: [ai-developed]`). The look and the paging come from
+the [ST Reborn presets](https://github.com/andyrichter/tessera-str-presets) plugin.
+
+## A hobby project
+
+Made in spare time and shared free as open source under the MIT License, without warranty or promised support.
