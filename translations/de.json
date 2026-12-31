@@ -1,0 +1,53 @@
+{
+  "_meta": {
+    "name": "Deutsch"
+  },
+  "screen": {
+    "no_player": "Im Editor einen Mediaplayer wählen",
+    "no_stations": "Im Editor Sender eintragen",
+    "empty": "Leer",
+    "off": "Aus",
+    "offline": "Nicht erreichbar",
+    "ready": "Bereit",
+    "paused": "Pausiert",
+    "starting": "Startet …",
+    "no_streams": "Dieser Player nimmt keine Adressen an"
+  },
+  "app": {
+    "name": "Sender-Tasten",
+    "summary": "Zwölf eigene Sender als Tasten auf jedem Mediaplayer, mit Lautstärke, Start/Pause und Ein/Aus.",
+    "tile_name": "Sender-Tasten",
+    "tile_example": "Radio Brocken · 40 %",
+    "group_1": "Sender 1-6",
+    "group_2": "Sender 7-12",
+    "url_hint": "# steht für https:// und & für http://, zum Beispiel #stream.example.com/live.mp3. Höchstens 64 Zeichen.",
+    "number_color": "Farbe der Nummernfelder",
+    "number_color_hint": "Das Feld in der Ecke jeder Sendertaste.",
+    "playing_color": "Farbe der laufenden Taste",
+    "playing_color_hint": "Die Taste des laufenden Senders und die Ein/Aus-Taste, solange der Player an ist.",
+    "name_1": "1 · Name",
+    "url_1": "1 · Adresse",
+    "name_2": "2 · Name",
+    "url_2": "2 · Adresse",
+    "name_3": "3 · Name",
+    "url_3": "3 · Adresse",
+    "name_4": "4 · Name",
+    "url_4": "4 · Adresse",
+    "name_5": "5 · Name",
+    "url_5": "5 · Adresse",
+    "name_6": "6 · Name",
+    "url_6": "6 · Adresse",
+    "name_7": "7 · Name",
+    "url_7": "7 · Adresse",
+    "name_8": "8 · Name",
+    "url_8": "8 · Adresse",
+    "name_9": "9 · Name",
+    "url_9": "9 · Adresse",
+    "name_10": "10 · Name",
+    "url_10": "10 · Adresse",
+    "name_11": "11 · Name",
+    "url_11": "11 · Adresse",
+    "name_12": "12 · Name",
+    "url_12": "12 · Adresse"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "_meta": {
+    "name": "English"
+  },
+  "screen": {
+    "no_player": "Choose a media player in the editor",
+    "no_stations": "Enter stations in the editor",
+    "empty": "Empty",
+    "off": "Off",
+    "offline": "Not available",
+    "ready": "Ready",
+    "paused": "Paused",
+    "starting": "Starting …",
+    "no_streams": "This player takes no addresses"
+  },
+  "app": {
+    "name": "Stream presets",
+    "summary": "Twelve stations of your own as keys on any media player, with volume, play or pause and power.",
+    "tile_name": "Stream presets",
+    "tile_example": "Radio Brocken · 40 %",
+    "group_1": "Stations 1-6",
+    "group_2": "Stations 7-12",
+    "url_hint": "# stands for https:// and & for http://, as in #stream.example.com/live.mp3. At most 64 characters.",
+    "number_color": "Colour of the number tabs",
+    "number_color_hint": "The tab in the corner of every station key.",
+    "playing_color": "Colour of the key that plays",
+    "playing_color_hint": "The key of the station that plays, and the power key while the player is on.",
+    "name_1": "1 · Name",
+    "url_1": "1 · Address",
+    "name_2": "2 · Name",
+    "url_2": "2 · Address",
+    "name_3": "3 · Name",
+    "url_3": "3 · Address",
+    "name_4": "4 · Name",
+    "url_4": "4 · Address",
+    "name_5": "5 · Name",
+    "url_5": "5 · Address",
+    "name_6": "6 · Name",
+    "url_6": "6 · Address",
+    "name_7": "7 · Name",
+    "url_7": "7 · Address",
+    "name_8": "8 · Name",
+    "url_8": "8 · Address",
+    "name_9": "9 · Name",
+    "url_9": "9 · Address",
+    "name_10": "10 · Name",
+    "url_10": "10 · Address",
+    "name_11": "11 · Name",
+    "url_11": "11 · Address",
+    "name_12": "12 · Name",
+    "url_12": "12 · Address"
+  }
+}
