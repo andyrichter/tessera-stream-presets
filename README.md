@@ -16,14 +16,15 @@ addresses. You type in the name and the address of each station; a tap plays it,
 
 ## The address
 
-A field holds 64 characters, so one sign stands for the start of the address:
+Paste the whole address, with `https://` or `http://`. A field holds 64 characters; for a longer address one sign stands
+for its start:
 
 | You type | It plays |
 |---|---|
 | `#stream.example.com/live.mp3` | `https://stream.example.com/live.mp3` |
 | `&stream.example.com/live.mp3` | `http://stream.example.com/live.mp3` |
 
-A whole address works too, and one without any start gets `https://`. All names and addresses of a tile together have
+An address without any start gets `https://`. All names and addresses of a tile together have
 room for 1280 bytes: twelve addresses of 50 characters leave about 30 characters for each name.
 
 Use the address of the stream itself, not of the station's website.
@@ -39,6 +40,14 @@ Use the address of the stream itself, not of the station's website.
 - A smaller tile drops the two lines on top first, then the row at the bottom. The smallest shows the station that
   plays, and a tap on it plays or stops.
 
+## Sort the stations
+
+Tap the lines on top of the tile, where the double arrow is. All twelve places show: tap a station, then its new place.
+The two change places, every other station keeps its number. The key in the top bar goes back to the order of the editor.
+
+The screen keeps the order, for each player, so two screens can have an order of their own. In the editor the stations
+stay where you entered them. A tile too small for the lines on top follows the order, but cannot open this.
+
 ## Colours
 
 The number tabs and the key that plays each have a colour, for all tiles of a screen: in the plugin's details on the
@@ -52,8 +61,8 @@ screen's Plugins tab, under **Settings**.
 - Many players do not report the address they were given. Then the key last tapped on this screen stays lit until the
   player reports something else.
 - A station that has not started after 15 seconds no longer shows as starting.
-- Not yet tried on a real screen: so far it was drawn on the bench for the Guition 4-inch and 10.1-inch screens.
-- It needs a Tessera with plugin API 0.31 or newer.
+- Two tiles of the same player on one screen share one order.
+- It needs a Tessera with plugin API 0.40 or newer.
 
 ## Credits
 

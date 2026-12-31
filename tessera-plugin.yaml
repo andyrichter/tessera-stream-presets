@@ -1,9 +1,9 @@
 # The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
 # every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: stream_presets
-version: 0.1.0
-# 0.31 for tessera::wish and ui::takes_taps on a tile.
-api: "0.31"
+version: 0.2.0
+# 0.40 for the key in the top bar of the card that sorts.
+api: "0.40"
 icon: radio
 maintainer: andyrichter
 license: MIT
@@ -13,7 +13,7 @@ topics: [media]
 requires:
   esphome: 2026.6.2
 boards: any
-flash_kb: 8
+flash_kb: 12
 
 permissions:
   # What the keys call on the tile's media player.
@@ -24,6 +24,10 @@ permissions:
 settings:
   - { key: station_number_color, label: number_color, hint: number_color_hint }
   - { key: playing_station_color, label: playing_color, hint: playing_color_hint }
+
+cards:
+  # Opened by a tap on the two lines on top of the tile: sorts the stations on this screen.
+  - { id: sort, name: sort_name, wide: true }
 
 tiles:
   # Twelve stations with an address of your own, with volume, play or pause and power under them. One tile per player.
