@@ -1,0 +1,35 @@
+# What tools/preview.py shows: the tile on every kind of screen (docs/PREVIEW.md). Never put a secret here.
+# The addresses are examples and lead nowhere; the station names are examples too.
+tiles:
+  - tile: stations
+    name: Stations
+    sizes: [full]   # one tile over the whole page, so store.png shows the plugin as it is used
+    entity: media_player.living_room
+    options: &all
+      { name_1: My saxophone love, url_1: "#stream.example.com/sax", name_2: Radio Brocken, url_2: "#stream.example.com/brocken",
+        name_3: radio SAW - 90er, url_3: "#stream.example.com/saw90", name_4: RADIO BOB! BOBs Alternative Rock, url_4: "&stream.example.com/bob",
+        name_5: Jazz Radio, url_5: "#stream.example.com/jazz", name_6: Klassik 24, url_6: "#stream.example.com/klassik",
+        name_7: MDR Sputnik, url_7: "#stream.example.com/sputnik", name_8: Antenne Bayern, url_8: "#stream.example.com/antenne",
+        name_9: Deep House, url_9: "#stream.example.com/deep", name_10: Nachrichten, url_10: "#stream.example.com/news" }
+  - tile: stations
+    name: No power key
+    sizes: [full, 1x1, 2x1, 2x2, 3x2]
+    entity: media_player.wiim
+    options: *all
+  - tile: stations
+    name: Six
+    sizes: [full]
+    entity: media_player.wiim
+    options: { name_1: Radio Brocken, url_1: "#stream.example.com/brocken", name_2: Jazz Radio, url_2: "&stream.example.com/jazz" }
+  - tile: stations
+    name: Nothing filled in
+    sizes: [2x2]
+    entity: media_player.wiim
+states:
+  media_player.living_room:
+    state: playing
+    attributes: { media_content_id: "https://stream.example.com/brocken", media_title: "Nova Coast - Evening Drive", volume_level: 0.4, supported_features: 24509 }
+  # The features of Home Assistant's WiiM integration: no power.
+  media_player.wiim:
+    state: playing
+    attributes: { media_content_id: "http://stream.example.com/brocken", media_title: "Nova Coast - Evening Drive", volume_level: 0.4, supported_features: 678415 }
