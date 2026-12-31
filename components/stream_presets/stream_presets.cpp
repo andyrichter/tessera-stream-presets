@@ -12,11 +12,11 @@ using tessera::Font;
 using tessera::Wish;
 namespace ui = tessera::ui;
 
-static constexpr int STATIONS = 12;
 static constexpr int PER_PAGE = 6;  // keys of a page; a tile wide and high enough shows all twelve at once
 static constexpr int VOLUME_STEP = 5;  // percent
 static constexpr uint32_t ICON_PLAY = 0xF040A, ICON_PAUSE = 0xF03E4, ICON_STOP = 0xF04DB, ICON_POWER = 0xF0425,
-                          ICON_DOWN = 0xF075E, ICON_UP = 0xF075D, ICON_RADIO = 0xF0439;
+                          ICON_DOWN = 0xF075E, ICON_UP = 0xF075D, ICON_RADIO = 0xF0439,
+                          ICON_SWAP = 0xF0E73, ICON_RESET = 0xF17B3;
 
 // How long a station that was tapped shows as starting while the player has not said yet that it plays.
 static constexpr uint32_t PENDING_SECONDS = 15;
@@ -84,6 +84,112 @@ static lv_color_t hue_color(int hue) {
 // The role of what stands on such a colour: amber is a light colour, so its text is dark.
 static theme::Role on_role(int hue) { return hue == H_AMBER ? theme::INSTRUMENT : theme::ON_ACCENT; }
 
+struct Key {
+  int x = 0, y = 0, w = 0, h = 0;
+  int badge_w = 0, badge_h = 0, text_x = 0, text_w = 0, area_top = 0, area_h = 0, lines_max = 1;
+  lv_obj_t *back{}, *badge{}, *num{}, *text{};
+};
+
+static void place_text(const Key &k, const char *name);
+
+// A station key: its number in a tab in the top left corner (the key clips it to its own rounded corner), and its name
+// in up to two lines. On a key high enough the name stands under the tab over the whole width; on a lower one beside
+// the tab, and on the lowest in one line.
+static void make_station_key(lv_obj_t *parent, Key &k, int x, int y, int w, int h) {
+  k.x = x, k.y = y, k.w = w, k.h = h;
+  k.back = ui::block(parent, theme::ACCENT);
+  lv_obj_set_size(k.back, w, h);
+  lv_obj_set_pos(k.back, x, y);
+  lv_obj_set_style_clip_corner(k.back, true, 0);
+
+  const int pad = ui::px(10), line = ui::line_height(Font::BODY_LARGE);
+  const int num_line = ui::line_height(Font::BODY);
+  k.badge_h = num_line + ui::px(8);
+  k.badge_w = std::max(k.badge_h + ui::px(6), ui::text_width("12", Font::BODY) + ui::px(18));
+  k.badge = ui::block(k.back, theme::ACCENT);
+  lv_obj_set_size(k.badge, k.badge_w, k.badge_h);
+  lv_obj_set_pos(k.badge, 0, 0);
+  lv_obj_set_style_radius(k.badge, ui::px(9), 0);
+  k.num = ui::label(k.badge, Font::BODY, theme::ON_ACCENT);
+  lv_obj_set_size(k.num, k.badge_w, num_line);
+  lv_obj_set_style_text_align(k.num, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(k.num, LV_ALIGN_CENTER, 0, 0);
+
+  k.text = ui::text(k.back, Font::BODY_LARGE, theme::INK);
+  if (h >= k.badge_h + 2 * line + ui::px(8)) {          // high: under the tab, the whole width
+    k.text_x = pad, k.text_w = std::max(1, w - 2 * pad);
+    k.area_top = k.badge_h, k.area_h = h - k.badge_h;
+  } else {                                               // lower: beside the tab
+    k.text_x = k.badge_w + ui::px(8), k.text_w = std::max(1, w - k.text_x - pad);
+    k.area_top = 0, k.area_h = h;
+  }
+  k.lines_max = k.area_h >= 2 * line + ui::px(6) ? 2 : 1;
+  lv_obj_set_width(k.text, k.text_w);
+  place_text(k, "");
+}
+
+// The name in one line or two, in the middle of its room; one too long for two lines in the smaller font.
+static void place_text(const Key &k, const char *name) {
+  const int wide = ui::text_width(name, Font::BODY_LARGE);
+  int lines = k.lines_max > 1 && wide > k.text_w ? 2 : 1;
+  // Lines break between words, so two of them hold less than twice the width.
+  const Font font = wide > k.text_w * (lines == 2 ? 3 : 2) / 2 ? Font::BODY : Font::BODY_LARGE;
+  const int line = ui::line_height(font);
+  // A key too low for two lines of the large font may have the room for two of the small one.
+  if (lines == 1 && font == Font::BODY && ui::text_width(name, font) > k.text_w && k.area_h >= 2 * line + ui::px(4)) lines = 2;
+  ui::set_font(k.text, font);
+  lv_obj_set_size(k.text, k.text_w, lines * line);
+  lv_obj_set_pos(k.text, k.text_x, k.area_top + (k.area_h - lines * line) / 2);
+}
+
+// A key of the row at the bottom: an icon or a few characters in the middle.
+static void make_control_key(lv_obj_t *parent, Key &k, int x, int y, int w, int h, Font font) {
+  k.x = x, k.y = y, k.w = w, k.h = h;
+  k.back = ui::block(parent, theme::ACCENT);
+  lv_obj_set_size(k.back, w, h);
+  lv_obj_set_pos(k.back, x, y);
+  k.text = ui::label(k.back, font, theme::INK);
+  lv_obj_set_size(k.text, std::max(1, w - 2 * ui::px(4)), ui::line_height(font));
+  lv_obj_set_style_text_align(k.text, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(k.text, LV_ALIGN_CENTER, 0, 0);
+}
+
+// A finger counts for a key with a bit of room around it, as the keys stand close.
+static bool inside(const Key &k, const tessera::Point &p) {
+  if (!k.back || p.x < 0) return false;
+  const int slack = ui::px(4);
+  return p.x >= k.x - slack && p.x < k.x + k.w + slack && p.y >= k.y - slack && p.y < k.y + k.h + slack;
+}
+
+// A key in its colour while it is lit, else a soft key in the card's own colour, as Tessera's own keys. The tab with the
+// number turns the colours round on a key that is lit, so that it still stands out.
+static void paint_key(const Key &k, bool lit, bool dim, int tab_hue, int lit_hue) {
+  if (!k.back) return;
+  if (lit) {
+    const lv_color_t fill = hue_color(lit_hue);
+    lv_obj_set_style_bg_color(k.back, fill, 0);
+    ui::set_color(k.text, on_role(lit_hue));
+    if (k.badge) {
+      lv_obj_set_style_bg_color(k.badge, ui::color(on_role(lit_hue)), 0);
+      lv_obj_set_style_text_color(k.num, fill, 0);
+    }
+  } else {
+    lv_obj_set_style_bg_color(k.back, lv_color_mix(ui::color(theme::INK), ui::card_color(), 26), 0);
+    ui::set_color(k.text, dim ? theme::MUTED : theme::INK);
+    if (k.badge) {
+      lv_obj_set_style_bg_color(
+          k.badge, dim ? lv_color_mix(ui::color(theme::INK), ui::card_color(), 40) : hue_color(tab_hue), 0);
+      ui::set_color(k.num, dim ? theme::INK : on_role(tab_hue));
+    }
+  }
+}
+
+static void show(lv_obj_t *obj, bool visible) {
+  if (!obj) return;
+  if (visible) lv_obj_clear_flag(obj, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+}
+
 class StationsTile : public tessera::Tile {
  public:
   explicit StationsTile(StreamPresets *plugin) : plugin_(plugin) {}
@@ -91,18 +197,20 @@ class StationsTile : public tessera::Tile {
   void create(const tessera::TileContext &c) override {
     width_ = c.width;
     height_ = c.height;
+    tile_ = c.tile;
     copy(entity_, sizeof(entity_), c.entity);
     for (int i = 0; i < STATIONS; ++i) {
       char key[12];
       snprintf(key, sizeof(key), "name_%d", i + 1);
-      stations_[i].name = c.options[key] | "";
+      slots_[i].name = c.options[key] | "";
       snprintf(key, sizeof(key), "url_%d", i + 1);
-      stations_[i].url = address(c.options[key] | "");
-      if (stations_[i].url.empty()) continue;
-      if (stations_[i].name.empty()) stations_[i].name = bare(stations_[i].url.c_str());
+      slots_[i].url = address(c.options[key] | "");
+      if (slots_[i].url.empty()) continue;
+      if (slots_[i].name.empty()) slots_[i].name = bare(slots_[i].url.c_str());
       ++count_;
-      if (i >= PER_PAGE) second_ = true;
     }
+    fill_sheet();
+    arrange();
 
     // From the top: the station that plays and what it plays (two lines), the six keys of a page in two columns, and at
     // the bottom the row of controls. A tile too low for all that drops the two lines first, then the row, and shows as
@@ -158,6 +266,16 @@ class StationsTile : public tessera::Tile {
     if (has_head_) {
       make_line(c.parent, name_, Font::TITLE, theme::INK, 0);
       make_line(c.parent, sub_, Font::BODY, theme::MUTED, title_h);
+      // At their right the sign that a tap on these lines sorts the stations.
+      const int icon_h = ui::line_height(Font::ICON_SMALL), icon_w = icon_h + ui::px(4);
+      lv_obj_set_width(name_, width_ - icon_w - gap);
+      lv_obj_set_width(sub_, width_ - icon_w - gap);
+      sort_ = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
+      lv_obj_set_size(sort_, icon_w, icon_h);
+      lv_obj_set_pos(sort_, width_ - icon_w, std::max(0, (head_h - icon_h) / 2));
+      lv_obj_set_style_text_align(sort_, LV_TEXT_ALIGN_RIGHT, 0);
+      ui::set_text(sort_, ui::icon(ICON_SWAP));
+      head_h_ = head_h;
     }
     for (int i = 0; i < shown_; ++i) {
       const int row = i / columns, column = i % columns;
@@ -196,6 +314,7 @@ class StationsTile : public tessera::Tile {
       know_features_ = true;
     }
 
+    if (order_ != plugin_->order_version()) arrange();
     settle();
     // The page that has the station which plays, once: after that the finger decides.
     if (!paged_ && !all_ && current() >= 0) page_ = current() / PER_PAGE;
@@ -208,6 +327,7 @@ class StationsTile : public tessera::Tile {
     if (name_) ui::set_color(name_, theme::INK);
     if (sub_) ui::set_color(sub_, theme::MUTED);
     if (note_) ui::set_color(note_, theme::MUTED);
+    if (sort_) ui::set_color(sort_, theme::MUTED);
     paint();
   }
 
@@ -221,6 +341,7 @@ class StationsTile : public tessera::Tile {
       pending_ = -1;
       changed = true;
     }
+    if (order_ != plugin_->order_version()) arrange(), changed = true;
     if (tab_hue_ != plugin_->number_hue() || lit_hue_ != plugin_->playing_hue()) changed = true;
     if (changed) paint();
   }
@@ -235,6 +356,11 @@ class StationsTile : public tessera::Tile {
     if (!entity_[0] || !count_) return;
     if (mini_) return play_or_pause();
     const tessera::Point p = tessera::tap_point();
+    if (has_head_ && p.y >= 0 && p.y < head_h_) {
+      fill_sheet();
+      tessera::open_card(plugin_->plugin_id(), "sort", entity_, tile_, plugin_->text("sort"));
+      return;
+    }
     for (int i = 0; i < shown_; ++i)
       if (inside(keys_[i], p)) return play(page_ * per_page_ + i);
     if (hit(C_POWER, p)) {
@@ -254,77 +380,22 @@ class StationsTile : public tessera::Tile {
   struct Station {
     tessera::Text name, url;
   };
-  struct Key {
-    int x = 0, y = 0, w = 0, h = 0;
-    int badge_w = 0, badge_h = 0, text_x = 0, text_w = 0, area_top = 0, area_h = 0, lines_max = 1;
-    lv_obj_t *back{}, *badge{}, *num{}, *text{};
-  };
+  // The station at a place of the tile, 0 to 11.
+  const Station &station(int place) const { return slots_[at_[place]]; }
 
-  // A station key: its number in a tab in the top left corner (the key clips it to its own rounded corner), and its name
-  // in up to two lines. On a key high enough the name stands under the tab over the whole width; on a lower one beside
-  // the tab, and on the lowest in one line.
-  static void make_station_key(lv_obj_t *parent, Key &k, int x, int y, int w, int h) {
-    k.x = x, k.y = y, k.w = w, k.h = h;
-    k.back = ui::block(parent, theme::ACCENT);
-    lv_obj_set_size(k.back, w, h);
-    lv_obj_set_pos(k.back, x, y);
-    lv_obj_set_style_clip_corner(k.back, true, 0);
-
-    const int pad = ui::px(10), line = ui::line_height(Font::BODY_LARGE);
-    const int num_line = ui::line_height(Font::BODY);
-    k.badge_h = num_line + ui::px(8);
-    k.badge_w = std::max(k.badge_h + ui::px(6), ui::text_width("12", Font::BODY) + ui::px(18));
-    k.badge = ui::block(k.back, theme::ACCENT);
-    lv_obj_set_size(k.badge, k.badge_w, k.badge_h);
-    lv_obj_set_pos(k.badge, 0, 0);
-    lv_obj_set_style_radius(k.badge, ui::px(9), 0);
-    k.num = ui::label(k.badge, Font::BODY, theme::ON_ACCENT);
-    lv_obj_set_size(k.num, k.badge_w, num_line);
-    lv_obj_set_style_text_align(k.num, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(k.num, LV_ALIGN_CENTER, 0, 0);
-
-    k.text = ui::text(k.back, Font::BODY_LARGE, theme::INK);
-    if (h >= k.badge_h + 2 * line + ui::px(8)) {          // high: under the tab, the whole width
-      k.text_x = pad, k.text_w = std::max(1, w - 2 * pad);
-      k.area_top = k.badge_h, k.area_h = h - k.badge_h;
-    } else {                                               // lower: beside the tab
-      k.text_x = k.badge_w + ui::px(8), k.text_w = std::max(1, w - k.text_x - pad);
-      k.area_top = 0, k.area_h = h;
-    }
-    k.lines_max = k.area_h >= 2 * line + ui::px(6) ? 2 : 1;
-    lv_obj_set_width(k.text, k.text_w);
-    place_text(k, "");
+  // The stations in the order kept on this screen.
+  void arrange() {
+    order_ = plugin_->order_version();
+    if (pending_ >= 0) pending_ = -1;
+    plugin_->order(hash_of(entity_), at_);
+    second_ = false;
+    for (int i = PER_PAGE; i < STATIONS; ++i) second_ |= !station(i).url.empty();
+    if (!second_) page_ = 0;
   }
 
-  // The name in one line or two, in the middle of its room; one too long for two lines in the smaller font.
-  static void place_text(const Key &k, const char *name) {
-    const int wide = ui::text_width(name, Font::BODY_LARGE);
-    const int lines = k.lines_max > 1 && wide > k.text_w ? 2 : 1;
-    // Lines break between words, so two of them hold less than twice the width.
-    const Font font = wide > k.text_w * (lines == 2 ? 3 : 2) / 2 ? Font::BODY : Font::BODY_LARGE;
-    const int line = ui::line_height(font);
-    ui::set_font(k.text, font);
-    lv_obj_set_size(k.text, k.text_w, lines * line);
-    lv_obj_set_pos(k.text, k.text_x, k.area_top + (k.area_h - lines * line) / 2);
-  }
-
-  // A key of the row at the bottom: an icon or a few characters in the middle.
-  static void make_control_key(lv_obj_t *parent, Key &k, int x, int y, int w, int h, Font font) {
-    k.x = x, k.y = y, k.w = w, k.h = h;
-    k.back = ui::block(parent, theme::ACCENT);
-    lv_obj_set_size(k.back, w, h);
-    lv_obj_set_pos(k.back, x, y);
-    k.text = ui::label(k.back, font, theme::INK);
-    lv_obj_set_size(k.text, std::max(1, w - 2 * ui::px(4)), ui::line_height(font));
-    lv_obj_set_style_text_align(k.text, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(k.text, LV_ALIGN_CENTER, 0, 0);
-  }
-
-  // A finger counts for a key with a bit of room around it, as the keys stand close.
-  static bool inside(const Key &k, const tessera::Point &p) {
-    if (!k.back || p.x < 0) return false;
-    const int slack = ui::px(4);
-    return p.x >= k.x - slack && p.x < k.x + k.w + slack && p.y >= k.y - slack && p.y < k.y + k.h + slack;
+  void fill_sheet() {
+    plugin_->sheet.player = hash_of(entity_);
+    for (int i = 0; i < STATIONS; ++i) plugin_->sheet.names[i] = slots_[i].url.empty() ? "" : slots_[i].name.c_str();
   }
 
   bool hit(int control, const tessera::Point &p) const { return has_controls_ && (row_ >> control & 1) && inside(controls_[control], p); }
@@ -351,7 +422,7 @@ class StationsTile : public tessera::Tile {
   int reported() const {
     if (content_.empty()) return -1;
     for (int i = 0; i < STATIONS; ++i)
-      if (!stations_[i].url.empty() && strcmp(bare(stations_[i].url.c_str()), bare(content_.c_str())) == 0) return i;
+      if (!station(i).url.empty() && strcmp(bare(station(i).url.c_str()), bare(content_.c_str())) == 0) return i;
     return -1;
   }
   // The station last started from this screen.
@@ -359,7 +430,7 @@ class StationsTile : public tessera::Tile {
     const uint32_t want = memory().station;
     if (!want) return -1;
     for (int i = 0; i < STATIONS; ++i)
-      if (hash_of(stations_[i].url.c_str()) == want) return i;
+      if (hash_of(station(i).url.c_str()) == want) return i;
     return -1;
   }
   // The station the tile shows: the one just tapped, else the one the player reports. Many players report another
@@ -393,15 +464,15 @@ class StationsTile : public tessera::Tile {
     if (!m.reported) m.reported = now;
     else if (m.reported != now) {  // something else was started, elsewhere: one of the stations, or none
       const int r = reported();
-      m.station = r >= 0 ? hash_of(stations_[r].url.c_str()) : 0;
+      m.station = r >= 0 ? hash_of(station(r).url.c_str()) : 0;
       m.reported = r >= 0 ? now : 0;
     }
   }
 
   void play(int index) {
-    if (stations_[index].url.empty()) return;
+    if (station(index).url.empty()) return;
     JsonDocument d;
-    d["media_content_id"] = stations_[index].url.c_str();
+    d["media_content_id"] = station(index).url.c_str();
     d["media_content_type"] = "music";
     if (!tessera::action("media_player.play_media", entity_, d.as<JsonVariantConst>())) return;
     const bool same = active() && current() == index;  // started anew: the player goes on reporting the same address
@@ -409,7 +480,7 @@ class StationsTile : public tessera::Tile {
     before_ = m;
     was_playing_ = playing() && !same;
     content_at_tap_ = hash_of(bare(content_.c_str()));
-    m.station = hash_of(stations_[index].url.c_str());
+    m.station = hash_of(station(index).url.c_str());
     m.before = was_playing_ ? content_at_tap_ : 0;
     if (!same) m.reported = 0;
     pending_ = index;
@@ -434,7 +505,7 @@ class StationsTile : public tessera::Tile {
       return;
     }
     for (int i = 0; i < STATIONS; ++i)
-      if (!stations_[i].url.empty()) return play(i);
+      if (!station(i).url.empty()) return play(i);
   }
 
   void louder(int step) {
@@ -444,35 +515,6 @@ class StationsTile : public tessera::Tile {
     } else {
       tessera::action(step > 0 ? "media_player.volume_up" : "media_player.volume_down", entity_);
     }
-  }
-
-  // A key in its colour while it is lit, else a soft key in the card's own colour, as Tessera's own keys. The tab with the
-  // number turns the colours round on a key that is lit, so that it still stands out.
-  static void paint_key(const Key &k, bool lit, bool dim, int tab_hue, int lit_hue) {
-    if (!k.back) return;
-    if (lit) {
-      const lv_color_t fill = hue_color(lit_hue);
-      lv_obj_set_style_bg_color(k.back, fill, 0);
-      ui::set_color(k.text, on_role(lit_hue));
-      if (k.badge) {
-        lv_obj_set_style_bg_color(k.badge, ui::color(on_role(lit_hue)), 0);
-        lv_obj_set_style_text_color(k.num, fill, 0);
-      }
-    } else {
-      lv_obj_set_style_bg_color(k.back, lv_color_mix(ui::color(theme::INK), ui::card_color(), 26), 0);
-      ui::set_color(k.text, dim ? theme::MUTED : theme::INK);
-      if (k.badge) {
-        lv_obj_set_style_bg_color(
-            k.badge, dim ? lv_color_mix(ui::color(theme::INK), ui::card_color(), 40) : hue_color(tab_hue), 0);
-        ui::set_color(k.num, dim ? theme::INK : on_role(tab_hue));
-      }
-    }
-  }
-
-  static void show(lv_obj_t *obj, bool visible) {
-    if (!obj) return;
-    if (visible) lv_obj_clear_flag(obj, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
   }
 
   // The row at the bottom has the keys this player can do, side by side over the whole width.
@@ -496,7 +538,7 @@ class StationsTile : public tessera::Tile {
   void paint_words(int now) {
     const char *title = plugin_->text("ready");
     std::string what;
-    if (now >= 0) title = stations_[now].name.c_str();
+    if (now >= 0) title = station(now).name.c_str();
     else if (gone()) title = plugin_->text("offline");
     else if (!real_on()) title = plugin_->text("off");
     else if (active() && !title_.empty()) title = title_.c_str();
@@ -538,6 +580,7 @@ class StationsTile : public tessera::Tile {
     ui::set_text(note_, ready ? "" : missing);
     show(name_, ready);
     show(sub_, ready);
+    show(sort_, ready);
     if (ready && name_) paint_words(now);
 
     for (int i = 0; i < shown_; ++i) {
@@ -546,8 +589,8 @@ class StationsTile : public tessera::Tile {
       show(k.back, ready);
       if (!ready) continue;
       ui::set_text(k.num, std::to_string(index + 1));
-      const bool set = !stations_[index].url.empty();
-      const char *name = set ? stations_[index].name.c_str() : plugin_->text("empty");
+      const bool set = !station(index).url.empty();
+      const char *name = set ? station(index).name.c_str() : plugin_->text("empty");
       ui::set_text(k.text, name);
       place_text(k, name);
       paint_key(k, index == now, !set, tab_hue_for(index), lit_hue_);
@@ -586,9 +629,86 @@ class StationsTile : public tessera::Tile {
   char entity_[128] = "";
   char state_[24] = "";
   tessera::Text content_, title_;
-  Station stations_[STATIONS];
+  Station slots_[STATIONS];  // as the editor has them
+  uint8_t at_[STATIONS] = {};
+  uint32_t order_ = 0;
+  int tile_ = -1, head_h_ = 0;
   Key keys_[STATIONS], controls_[CONTROLS];
-  lv_obj_t *name_{}, *sub_{}, *note_{}, *icon_{};
+  lv_obj_t *name_{}, *sub_{}, *note_{}, *icon_{}, *sort_{};
+};
+
+// The card that sorts: all twelve places. A tap picks a station up, a tap on another place puts it there; what stood
+// there goes to the place that became free. Every other station keeps its number.
+class SortCard : public tessera::Card {
+ public:
+  explicit SortCard(StreamPresets *plugin) : plugin_(plugin) {}
+
+  void open(const tessera::CardContext &c) override {
+    const int gap = ui::px(ui::large() ? 10 : 6);
+    const int hint_h = ui::line_height(Font::BODY);
+    hint_ = ui::label(c.parent, Font::BODY, theme::MUTED);
+    lv_obj_set_size(hint_, c.width, hint_h);
+    lv_obj_set_pos(hint_, 0, 0);
+
+    const int columns = c.width >= ui::px(800) ? 4 : c.width >= ui::px(520) ? 3 : 2;
+    const int rows = STATIONS / columns;
+    const int y = hint_h + gap;
+    const int w = (c.width - (columns - 1) * gap) / columns, h = (c.height - y - (rows - 1) * gap) / rows;
+    for (int i = 0; i < STATIONS; ++i)
+      make_station_key(c.parent, keys_[i], i % columns * (w + gap), y + i / columns * (h + gap), w, h);
+    paint();
+  }
+
+  void on_theme() override {
+    ui::set_color(hint_, theme::MUTED);
+    paint();
+  }
+
+  // The key in the top bar: back to the order of the editor.
+  void on_bar_key(int) override {
+    picked_ = -1;
+    plugin_->reset_order(plugin_->sheet.player);
+    paint();
+  }
+
+  void on_tap() override {
+    const tessera::Point p = tessera::tap_point();
+    const uint32_t player = plugin_->sheet.player;
+    if (!player) return;
+    for (int i = 0; i < STATIONS; ++i) {
+      if (!inside(keys_[i], p)) continue;
+      if (picked_ == i) picked_ = -1;                      // the same again: put it back
+      else if (picked_ >= 0) plugin_->swap(player, picked_, i), picked_ = -1;
+      else if (!name_at(i).empty()) picked_ = i;
+      return paint();
+    }
+  }
+
+ private:
+  const tessera::Text &name_at(int place) const { return plugin_->sheet.names[at_[place]]; }
+
+  void paint() {
+    plugin_->order(plugin_->sheet.player, at_);
+    ui::set_text(hint_, plugin_->text(picked_ < 0 ? "sort_pick" : "sort_place"));
+    tessera::set_bar_key(0, plugin_->reordered(plugin_->sheet.player) ? ICON_RESET : 0);
+    const int hue = plugin_->number_hue();
+    for (int i = 0; i < STATIONS; ++i) {
+      const bool set = !name_at(i).empty();
+      const char *name = set ? name_at(i).c_str() : plugin_->text("empty");
+      ui::set_text(keys_[i].num, std::to_string(i + 1));
+      ui::set_text(keys_[i].text, name);
+      place_text(keys_[i], name);
+      paint_key(keys_[i], i == picked_, !set, hue == H_EACH ? EACH[i % 6] : hue, plugin_->playing_hue());
+      // The keys lie on the page itself here, so they take the colour of the tiles on it.
+      if (i != picked_) lv_obj_set_style_bg_color(keys_[i].back, ui::color(theme::CARD), 0);
+    }
+  }
+
+  StreamPresets *plugin_;
+  int picked_ = -1;
+  uint8_t at_[STATIONS] = {};
+  Key keys_[STATIONS];
+  lv_obj_t *hint_{};
 };
 
 Played &StreamPresets::played(uint32_t player) {
@@ -601,7 +721,64 @@ Played &StreamPresets::played(uint32_t player) {
   return p;
 }
 
+Order *StreamPresets::find(uint32_t player) {
+  for (auto &o : orders_.of)
+    if (player && o.player == player) return &o;
+  return nullptr;
+}
+
+static void straight(uint8_t (&at)[STATIONS]) {
+  for (int i = 0; i < STATIONS; ++i) at[i] = i;
+}
+
+void StreamPresets::order(uint32_t player, uint8_t (&at)[STATIONS]) const {
+  const Order *o = const_cast<StreamPresets *>(this)->find(player);
+  if (o) memcpy(at, o->at, sizeof(at));
+  else straight(at);
+}
+
+bool StreamPresets::reordered(uint32_t player) const { return const_cast<StreamPresets *>(this)->find(player) != nullptr; }
+
+void StreamPresets::swap(uint32_t player, int a, int b) {
+  Order *o = find(player);
+  if (!o) {
+    o = &orders_.of[7];  // with eight players sorted the last one makes room
+    for (auto &free : orders_.of)
+      if (!free.player) {
+        o = &free;
+        break;
+      }
+    o->player = player;
+    straight(o->at);
+  }
+  std::swap(o->at[a], o->at[b]);
+  bool same = true;
+  for (int i = 0; i < STATIONS; ++i) same &= o->at[i] == i;
+  if (same) *o = Order{};  // back in the editor's order: nothing to keep
+  keep();
+}
+
+void StreamPresets::reset_order(uint32_t player) {
+  if (Order *o = find(player)) *o = Order{};
+  keep();
+}
+
+// Only when a finger changed the order, so the flash is written rarely.
+void StreamPresets::keep() {
+  ++order_version_;
+  kept_.save(&orders_);
+  global_preferences->sync();
+}
+
 void StreamPresets::setup() {
+  kept_ = global_preferences->make_preference<Orders>(fnv1_hash("stream_presets_order_1"), true);
+  if (!kept_.load(&orders_)) orders_ = Orders{};
+  for (auto &o : orders_.of) {  // an order names every station once, or it is none
+    uint32_t seen = 0;
+    for (const uint8_t slot : o.at) seen |= slot < STATIONS ? 1u << slot : 0;
+    if (seen != (1u << STATIONS) - 1) o = Order{};
+  }
+  add_card("sort", [this]() { return new SortCard(this); }, true);
   add_tile("stations", [this]() { return new StationsTile(this); });
 }
 

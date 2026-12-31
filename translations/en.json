@@ -11,7 +11,10 @@
     "ready": "Ready",
     "paused": "Paused",
     "starting": "Starting …",
-    "no_streams": "This player takes no addresses"
+    "no_streams": "This player takes no addresses",
+    "sort": "Sort stations",
+    "sort_pick": "Tap a station to move it",
+    "sort_place": "Now tap its new place"
   },
   "app": {
     "name": "Stream presets",
@@ -20,7 +23,7 @@
     "tile_example": "Radio Brocken · 40 %",
     "group_1": "Stations 1-6",
     "group_2": "Stations 7-12",
-    "url_hint": "# stands for https:// and & for http://, as in #stream.example.com/live.mp3. At most 64 characters.",
+    "url_hint": "Paste the whole address. Only if it is longer than 64 characters: # for https:// and & for http://, as in #stream.example.com/live.mp3.",
     "number_color": "Colour of the number tabs",
     "number_color_hint": "The tab in the corner of every station key.",
     "playing_color": "Colour of the key that plays",
@@ -48,6 +51,7 @@
     "name_11": "11 · Name",
     "url_11": "11 · Address",
     "name_12": "12 · Name",
-    "url_12": "12 · Address"
+    "url_12": "12 · Address",
+    "sort_name": "Sort stations"
   }
 }
