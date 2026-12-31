@@ -1,0 +1,65 @@
+# The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
+# every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
+id: stream_presets
+version: 0.1.0
+# 0.31 for tessera::wish and ui::takes_taps on a tile.
+api: "0.31"
+icon: radio
+maintainer: andyrichter
+license: MIT
+stage: beta
+attributes: [ai-developed]
+topics: [media]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 8
+
+permissions:
+  # What the keys call on the tile's media player.
+  home_assistant_actions: [media_player.play_media, media_player.media_play_pause, media_player.media_stop,
+                           media_player.volume_set, media_player.volume_up, media_player.volume_down,
+                           media_player.turn_on, media_player.turn_off]
+
+settings:
+  - { key: station_number_color, label: number_color, hint: number_color_hint }
+  - { key: playing_station_color, label: playing_color, hint: playing_color_hint }
+
+tiles:
+  # Twelve stations with an address of your own, with volume, play or pause and power under them. One tile per player.
+  - id: stations
+    name: tile_name
+    icon: radio
+    sizes: { min: 1x1, max: 9x9 }
+    # Up to twelve keys of three blocks and two labels, five control keys, three labels, the twelve names and addresses.
+    memory: 8000
+    domains: [media_player]
+    attributes: [media_content_id, media_title, volume_level, supported_features]
+    example: tile_example
+    preview: { title: "{name}", value: "{media_title}" }
+    # 24 options, the most a tile can have: a name and an address for each station.
+    options:
+      - { id: name_1, kind: text, group: group_1, label: name_1 }
+      - { id: url_1, kind: text, group: group_1, label: url_1, hint: url_hint }
+      - { id: name_2, kind: text, group: group_1, label: name_2 }
+      - { id: url_2, kind: text, group: group_1, label: url_2 }
+      - { id: name_3, kind: text, group: group_1, label: name_3 }
+      - { id: url_3, kind: text, group: group_1, label: url_3 }
+      - { id: name_4, kind: text, group: group_1, label: name_4 }
+      - { id: url_4, kind: text, group: group_1, label: url_4 }
+      - { id: name_5, kind: text, group: group_1, label: name_5 }
+      - { id: url_5, kind: text, group: group_1, label: url_5 }
+      - { id: name_6, kind: text, group: group_1, label: name_6 }
+      - { id: url_6, kind: text, group: group_1, label: url_6 }
+      - { id: name_7, kind: text, group: group_2, label: name_7 }
+      - { id: url_7, kind: text, group: group_2, label: url_7, hint: url_hint }
+      - { id: name_8, kind: text, group: group_2, label: name_8 }
+      - { id: url_8, kind: text, group: group_2, label: url_8 }
+      - { id: name_9, kind: text, group: group_2, label: name_9 }
+      - { id: url_9, kind: text, group: group_2, label: url_9 }
+      - { id: name_10, kind: text, group: group_2, label: name_10 }
+      - { id: url_10, kind: text, group: group_2, label: url_10 }
+      - { id: name_11, kind: text, group: group_2, label: name_11 }
+      - { id: url_11, kind: text, group: group_2, label: url_11 }
+      - { id: name_12, kind: text, group: group_2, label: name_12 }
+      - { id: url_12, kind: text, group: group_2, label: url_12 }
