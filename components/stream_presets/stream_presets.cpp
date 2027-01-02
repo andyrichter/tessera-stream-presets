@@ -49,26 +49,63 @@ static const char *bare(const char *url) {
   return p ? p + 3 : url;
 }
 
-// The address as a person types it. A field of the editor holds 64 characters, so one sign stands for the start:
-// # for https:// and & for http://. A whole address stays as it is, and one without a start gets https://.
-static tessera::Text address(const char *typed) {
-  while (*typed == ' ') ++typed;
-  const char *start = "https://";
-  if (*typed == '#') ++typed;
-  else if (*typed == '&') ++typed, start = "http://";
-  while (*typed == ' ') ++typed;
-  tessera::Text url;
-  if (!*typed) return url;
-  if (!strstr(typed, "://")) url = start;
-  url += typed;
-  while (!url.empty() && url.back() == ' ') url.pop_back();
-  return url;
+static void trim(tessera::Text &t) {
+  while (!t.empty() && t.back() == ' ') t.pop_back();
+  size_t n = 0;
+  while (n < t.size() && t[n] == ' ') ++n;
+  t.erase(0, n);
+}
+
+// Whether an address starts here: its host has a dot or a port, and no space stands in it.
+static bool host_at(const char *p) {
+  while (*p == ' ') ++p;
+  bool mark = false;
+  for (; *p && *p != '/' && *p != '?'; ++p) {
+    if (*p == ' ' || *p == '#' || *p == '%') return false;
+    if (strncmp(p, "://", 3) == 0) return false;  // a whole address, found by itself
+    mark |= *p == '.' || *p == ':';
+  }
+  return mark;
+}
+
+// A station as a person types it, name and address in one field of 64 characters. The sign between them stands for the
+// start of the address: "Name#host/path" is https:// and "Name%host/path" is http://. A sign that belongs to the name
+// ("100% Jazz") has no host behind it. A whole address after the name works too. Without an address `url` stays empty.
+static void parse_station(const char *typed, tessera::Text &name, tessera::Text &url) {
+  name = "";
+  url = "";
+  for (const char *p = typed; *p; ++p) {
+    const bool sign = (*p == '#' || *p == '%') && host_at(p + 1);
+    const bool whole = strncmp(p, "https://", 8) == 0 || strncmp(p, "http://", 7) == 0;
+    if (!sign && !whole) continue;
+    name.assign(typed, p - typed);
+    if (sign) url = *p == '#' ? "https://" : "http://";
+    tessera::Text rest(p + (sign ? 1 : 0));
+    trim(rest);
+    url += rest;
+    // "Name # https://...": the sign before a whole address says nothing more.
+    trim(name);
+    if (whole && !name.empty() && (name.back() == '#' || name.back() == '%')) name.pop_back();
+    trim(name);
+    return;
+  }
+  name = typed;
+  trim(name);
 }
 
 // The colours of the keys come from the look, as every colour of a tile: the screen's accent, the four colours of the
 // Tessera mark and the red of an alert. "Each" gives the tab of every station a colour of its own, by its number.
 enum Hue { H_ACCENT, H_GREEN, H_AMBER, H_BLUE, H_PURPLE, H_RED, H_EACH };
 static constexpr int EACH[6] = {H_BLUE, H_GREEN, H_AMBER, H_RED, H_PURPLE, H_ACCENT};
+
+static int hue_of(const char *name) {
+  static const char *const names[] = {"accent", "green", "amber", "blue", "purple", "red", "each"};
+  for (int i = 0; i < 7; ++i)
+    if (name && strcmp(name, names[i]) == 0) return i;
+  return H_ACCENT;
+}
+
+static int tab_hue_at(int hue, int index) { return hue == H_EACH ? EACH[index % 6] : hue; }
 
 static lv_color_t hue_color(int hue) {
   switch (hue) {
@@ -201,14 +238,15 @@ class StationsTile : public tessera::Tile {
     copy(entity_, sizeof(entity_), c.entity);
     for (int i = 0; i < STATIONS; ++i) {
       char key[12];
-      snprintf(key, sizeof(key), "name_%d", i + 1);
-      slots_[i].name = c.options[key] | "";
-      snprintf(key, sizeof(key), "url_%d", i + 1);
-      slots_[i].url = address(c.options[key] | "");
+      snprintf(key, sizeof(key), "station_%d", i + 1);
+      parse_station(c.options[key] | "", slots_[i].name, slots_[i].url);
       if (slots_[i].url.empty()) continue;
       if (slots_[i].name.empty()) slots_[i].name = bare(slots_[i].url.c_str());
       ++count_;
     }
+    tab_hue_ = hue_of(c.options["tab_color"] | "accent");
+    lit_hue_ = hue_of(c.options["lit_color"] | "accent");
+    if (lit_hue_ == H_EACH) lit_hue_ = H_ACCENT;
     fill_sheet();
     arrange();
 
@@ -342,7 +380,6 @@ class StationsTile : public tessera::Tile {
       changed = true;
     }
     if (order_ != plugin_->order_version()) arrange(), changed = true;
-    if (tab_hue_ != plugin_->number_hue() || lit_hue_ != plugin_->playing_hue()) changed = true;
     if (changed) paint();
   }
 
@@ -395,6 +432,8 @@ class StationsTile : public tessera::Tile {
 
   void fill_sheet() {
     plugin_->sheet.player = hash_of(entity_);
+    plugin_->sheet.tab_hue = tab_hue_;
+    plugin_->sheet.lit_hue = lit_hue_;
     for (int i = 0; i < STATIONS; ++i) plugin_->sheet.names[i] = slots_[i].url.empty() ? "" : slots_[i].name.c_str();
   }
 
@@ -556,8 +595,6 @@ class StationsTile : public tessera::Tile {
   }
 
   void paint() {
-    tab_hue_ = plugin_->number_hue();
-    lit_hue_ = plugin_->playing_hue();
     const bool ready = entity_[0] && count_;
     const char *missing = !entity_[0] ? plugin_->text("no_player") : plugin_->text("no_stations");
     const int now = current();
@@ -590,10 +627,11 @@ class StationsTile : public tessera::Tile {
       if (!ready) continue;
       ui::set_text(k.num, std::to_string(index + 1));
       const bool set = !station(index).url.empty();
-      const char *name = set ? station(index).name.c_str() : plugin_->text("empty");
+      // A name without an address stays pale: there is nothing to play yet.
+      const char *name = station(index).name.empty() ? plugin_->text("empty") : station(index).name.c_str();
       ui::set_text(k.text, name);
       place_text(k, name);
-      paint_key(k, index == now, !set, tab_hue_for(index), lit_hue_);
+      paint_key(k, index == now, !set, tab_hue_at(tab_hue_, index), lit_hue_);
     }
 
     if (!has_controls_) return;
@@ -611,7 +649,6 @@ class StationsTile : public tessera::Tile {
     ui::set_text(controls_[C_PAGE].text, page_ == 0 ? "7-12" : "1-6");
   }
 
-  int tab_hue_for(int index) const { return tab_hue_ == H_EACH ? EACH[index % 6] : tab_hue_; }
 
   StreamPresets *plugin_;
   int width_ = 0, height_ = 0, gap_ = 0, shown_ = 0, count_ = 0, page_ = 0, per_page_ = PER_PAGE;
@@ -691,14 +728,13 @@ class SortCard : public tessera::Card {
     plugin_->order(plugin_->sheet.player, at_);
     ui::set_text(hint_, plugin_->text(picked_ < 0 ? "sort_pick" : "sort_place"));
     tessera::set_bar_key(0, plugin_->reordered(plugin_->sheet.player) ? ICON_RESET : 0);
-    const int hue = plugin_->number_hue();
     for (int i = 0; i < STATIONS; ++i) {
       const bool set = !name_at(i).empty();
       const char *name = set ? name_at(i).c_str() : plugin_->text("empty");
       ui::set_text(keys_[i].num, std::to_string(i + 1));
       ui::set_text(keys_[i].text, name);
       place_text(keys_[i], name);
-      paint_key(keys_[i], i == picked_, !set, hue == H_EACH ? EACH[i % 6] : hue, plugin_->playing_hue());
+      paint_key(keys_[i], i == picked_, !set, tab_hue_at(plugin_->sheet.tab_hue, i), plugin_->sheet.lit_hue);
       // The keys lie on the page itself here, so they take the colour of the tiles on it.
       if (i != picked_) lv_obj_set_style_bg_color(keys_[i].back, ui::color(theme::CARD), 0);
     }

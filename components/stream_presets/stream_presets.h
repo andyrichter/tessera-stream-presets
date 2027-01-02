@@ -2,7 +2,6 @@
 #include <cstdint>
 #include "esphome/core/component.h"
 #include "esphome/core/preferences.h"
-#include "esphome/components/select/select.h"
 #include "esphome/components/smart_display/plugin_api.h"
 
 namespace esphome::stream_presets {
@@ -32,12 +31,6 @@ class StreamPresets : public Component, public tessera::Plugin {
   void setup() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
 
-  void set_number_color(select::Select *s) { number_color_ = s; }
-  void set_playing_color(select::Select *s) { playing_color_ = s; }
-  // The place of the chosen colour in its list in plugin.yaml, which has the order of the enum Hue in the .cpp.
-  int number_hue() const { return chosen(number_color_); }
-  int playing_hue() const { return chosen(playing_color_); }
-
   Played &played(uint32_t player);
 
   // The order of a player's stations into `at`: the editor's own while nobody changed it.
@@ -47,20 +40,15 @@ class StreamPresets : public Component, public tessera::Plugin {
   bool reordered(uint32_t player) const;
   uint32_t order_version() const { return order_version_; }  // another number after every change
 
-  // What the card that sorts shows: the stations of the tile it was opened from, in the editor's order. An empty name
-  // is a station that is not filled in.
+  // What the card that sorts shows: the stations of the tile it was opened from, in the editor's order and in
+  // its colours. An empty name is a station that is not filled in.
   struct Sheet {
     uint32_t player = 0;
+    int tab_hue = 0, lit_hue = 0;  // as the enum Hue in the .cpp
     tessera::Text names[STATIONS];
   } sheet;
 
  protected:
-  static int chosen(select::Select *s) {
-    if (!s) return 0;
-    const auto index = s->active_index();
-    return index.has_value() ? static_cast<int>(*index) : 0;
-  }
-  select::Select *number_color_{}, *playing_color_{};
   Order *find(uint32_t player);
   void keep();
   Played played_[8];

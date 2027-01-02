@@ -1,28 +1,3 @@
-# What a screen gets when it takes this plugin. Tessera includes this file from the screen's <name>.plugins.yaml and adds
-# this plugin's components/ folder as an ESPHome external component.
-
-# The two colours, kept on the screen. A tile has room for 24 options and the twelve stations take them all, so the
-# colours are settings of the screen. The order of the options is that of the enum Hue in stream_presets.cpp.
-select:
-  - platform: template
-    id: stream_presets_number_color
-    name: "Station number color"
-    icon: mdi:palette
-    optimistic: true
-    restore_value: true
-    options: [Accent, Green, Amber, Blue, Purple, Red, Each its own]
-    initial_option: Accent
-    entity_category: config
-  - platform: template
-    id: stream_presets_playing_color
-    name: "Playing station color"
-    icon: mdi:palette
-    optimistic: true
-    restore_value: true
-    options: [Accent, Green, Amber, Blue, Purple, Red]
-    initial_option: Accent
-    entity_category: config
-
+# What a screen gets when it takes this plugin: the component alone. Tessera includes this file from the screen's
+# <name>.plugins.yaml and adds this plugin's components/ folder as an ESPHome external component.
 stream_presets:
-  number_color: stream_presets_number_color
-  playing_color: stream_presets_playing_color

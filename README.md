@@ -12,20 +12,20 @@ addresses. You type in the name and the address of each station; a tap plays it,
 1. Add the plugin to a screen in Tessera. The screen builds once.
 2. In Layout, place the **Stream presets** tile from the library's Plugins group, once for each player.
 3. In the inspector, choose the tile's entity: the media player.
-4. Under **Stations 1-6** and **Stations 7-12**, enter a name and an address for each station. Leave the rest empty.
+4. Under **Stations 1-6** and **Stations 7-12**, enter the name and the address of each station
+   in one field. Leave the rest empty.
 
-## The address
+## A station
 
-Paste the whole address, with `https://` or `http://`. A field holds 64 characters; for a longer address one sign stands
-for its start:
+Name and address stand in one field of 64 characters. The sign between them stands for the start of the address:
 
 | You type | It plays |
 |---|---|
-| `#stream.example.com/live.mp3` | `https://stream.example.com/live.mp3` |
-| `&stream.example.com/live.mp3` | `http://stream.example.com/live.mp3` |
+| `Radio Brocken#stream.example.com/live.mp3` | `https://stream.example.com/live.mp3` |
+| `Radio Brocken%stream.example.com/live.mp3` | `http://stream.example.com/live.mp3` |
 
-An address without any start gets `https://`. All names and addresses of a tile together have
-room for 1280 bytes: twelve addresses of 50 characters leave about 30 characters for each name.
+A whole address after the name works too, as in `Radio Brocken https://stream.example.com/live.mp3`, but takes more of the
+64 characters. A name with a sign of its own, such as `100% Jazz`, is fine. A station whose address is missing shows pale.
 
 Use the address of the stream itself, not of the station's website.
 
@@ -50,13 +50,13 @@ stay where you entered them. A tile too small for the lines on top follows the o
 
 ## Colours
 
-The number tabs and the key that plays each have a colour, for all tiles of a screen: in the plugin's details on the
-screen's Plugins tab, under **Settings**.
+The number tabs and the key that plays each have a colour, for every tile on its own, in the tile's settings in the
+inspector. The number tabs can also each have a colour of their own.
 
 ## Good to know
 
 - **WiiM:** Home Assistant's WiiM integration has no power on and off, so the tile has no power key there.
-- **Bose SoundTouch:** Home Assistant's own SoundTouch integration plays `http://` addresses only, so start them with `&`.
+- **Bose SoundTouch:** Home Assistant's own SoundTouch integration plays `http://` addresses only, so put `%` before them.
 - Play after a pause starts the station anew, as a stream that stood still for a while often does not go on.
 - Many players do not report the address they were given. Then the key last tapped on this screen stays lit until the
   player reports something else.

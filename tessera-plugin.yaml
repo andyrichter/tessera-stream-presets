@@ -1,7 +1,7 @@
 # The manifest: who made the plugin, what it may do, and what the Tessera app shows. It holds no code and no words:
 # every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: stream_presets
-version: 0.2.0
+version: 0.3.0
 # 0.40 for the key in the top bar of the card that sorts.
 api: "0.40"
 icon: radio
@@ -21,10 +21,6 @@ permissions:
                            media_player.volume_set, media_player.volume_up, media_player.volume_down,
                            media_player.turn_on, media_player.turn_off]
 
-settings:
-  - { key: station_number_color, label: number_color, hint: number_color_hint }
-  - { key: playing_station_color, label: playing_color, hint: playing_color_hint }
-
 cards:
   # Opened by a tap on the two lines on top of the tile: sorts the stations on this screen.
   - { id: sort, name: sort_name, wide: true }
@@ -41,29 +37,33 @@ tiles:
     attributes: [media_content_id, media_title, volume_level, supported_features]
     example: tile_example
     preview: { title: "{name}", value: "{media_title}" }
-    # 24 options, the most a tile can have: a name and an address for each station.
+    # A station is one field, name and address together: with a field for each, the 24 options a tile can have would leave
+    # no room for the colours.
     options:
-      - { id: name_1, kind: text, group: group_1, label: name_1 }
-      - { id: url_1, kind: text, group: group_1, label: url_1, hint: url_hint }
-      - { id: name_2, kind: text, group: group_1, label: name_2 }
-      - { id: url_2, kind: text, group: group_1, label: url_2 }
-      - { id: name_3, kind: text, group: group_1, label: name_3 }
-      - { id: url_3, kind: text, group: group_1, label: url_3 }
-      - { id: name_4, kind: text, group: group_1, label: name_4 }
-      - { id: url_4, kind: text, group: group_1, label: url_4 }
-      - { id: name_5, kind: text, group: group_1, label: name_5 }
-      - { id: url_5, kind: text, group: group_1, label: url_5 }
-      - { id: name_6, kind: text, group: group_1, label: name_6 }
-      - { id: url_6, kind: text, group: group_1, label: url_6 }
-      - { id: name_7, kind: text, group: group_2, label: name_7 }
-      - { id: url_7, kind: text, group: group_2, label: url_7, hint: url_hint }
-      - { id: name_8, kind: text, group: group_2, label: name_8 }
-      - { id: url_8, kind: text, group: group_2, label: url_8 }
-      - { id: name_9, kind: text, group: group_2, label: name_9 }
-      - { id: url_9, kind: text, group: group_2, label: url_9 }
-      - { id: name_10, kind: text, group: group_2, label: name_10 }
-      - { id: url_10, kind: text, group: group_2, label: url_10 }
-      - { id: name_11, kind: text, group: group_2, label: name_11 }
-      - { id: url_11, kind: text, group: group_2, label: url_11 }
-      - { id: name_12, kind: text, group: group_2, label: name_12 }
-      - { id: url_12, kind: text, group: group_2, label: url_12 }
+      - { id: tab_color, kind: choice, default: accent, label: tab_color, hint: tab_color_hint,
+          choices: [{ value: accent, label: hue_accent },
+                    { value: green, label: hue_green },
+                    { value: amber, label: hue_amber },
+                    { value: blue, label: hue_blue },
+                    { value: purple, label: hue_purple },
+                    { value: red, label: hue_red },
+                    { value: each, label: hue_each }] }
+      - { id: lit_color, kind: choice, default: accent, label: lit_color, hint: lit_color_hint,
+          choices: [{ value: accent, label: hue_accent },
+                    { value: green, label: hue_green },
+                    { value: amber, label: hue_amber },
+                    { value: blue, label: hue_blue },
+                    { value: purple, label: hue_purple },
+                    { value: red, label: hue_red }] }
+      - { id: station_1, kind: text, group: group_1, label: station_1, hint: station_hint }
+      - { id: station_2, kind: text, group: group_1, label: station_2 }
+      - { id: station_3, kind: text, group: group_1, label: station_3 }
+      - { id: station_4, kind: text, group: group_1, label: station_4 }
+      - { id: station_5, kind: text, group: group_1, label: station_5 }
+      - { id: station_6, kind: text, group: group_1, label: station_6 }
+      - { id: station_7, kind: text, group: group_2, label: station_7, hint: station_hint }
+      - { id: station_8, kind: text, group: group_2, label: station_8 }
+      - { id: station_9, kind: text, group: group_2, label: station_9 }
+      - { id: station_10, kind: text, group: group_2, label: station_10 }
+      - { id: station_11, kind: text, group: group_2, label: station_11 }
+      - { id: station_12, kind: text, group: group_2, label: station_12 }
